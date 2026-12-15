@@ -1,4 +1,3 @@
-import { timingSafeEqual } from 'node:crypto';
 import * as tinysecp from 'tiny-secp256k1';
 import * as bitcoinjsLib from 'bitcoinjs-lib';
 import { type ECPairAPI, ECPairFactory } from 'ecpair';
@@ -12,6 +11,17 @@ export function _initBitconjsLibAndEccLib() {
     initResult = { ecpair };
   }
   return initResult;
+}
+
+function _bytesEqualConstantTime(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) {
+    return false;
+  }
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a[i] ^ b[i];
+  }
+  return diff === 0;
 }
 
 export function _parseHexPublicKey(pubkey: string): Buffer {
@@ -191,7 +201,7 @@ export function _validateP2wpkh(
     return false;
   }
 
-  if (witnessPubkey.length !== expectedPubkey.length || !timingSafeEqual(witnessPubkey, expectedPubkey)) {
+  if (!_bytesEqualConstantTime(witnessPubkey, expectedPubkey)) {
     return false;
   }
 
