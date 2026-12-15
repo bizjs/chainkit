@@ -100,11 +100,6 @@ export function _doesPublicKeyMatchAddress(publicKey: PublicKey, addr: Address):
   return false;
 }
 
-export function _message2Hex(message: string) {
-  let messageHex = '';
-  for (let i = 0, l = message.length; i < l; i++) {
-    const charHex = message.charCodeAt(i).toString(16);
-    messageHex += charHex;
-  }
-  return messageHex;
+export function _message2Hex(message: string): string {
+  return Buffer.from(message, 'utf8').toString('hex');
 }
