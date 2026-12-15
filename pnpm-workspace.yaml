@@ -9,3 +9,8 @@ allowBuilds:
   secp256k1: false
   tiny-secp256k1: false
   utf-8-validate: false
+packageExtensions:
+  '@unisat/wallet-sdk':
+    dependencies:
+      '@noble/hashes': ^1.8.0
+      '@noble/secp256k1': ^1.7.1
