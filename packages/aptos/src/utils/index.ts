@@ -17,7 +17,9 @@ export function verifyMessage(publicKey: string, message: string, signature: str
 }
 
 /**
- * Get derived address from public key
+ * Get initial single-key Ed25519 derived address from public key offline.
+ * Note: Does not reflect on-chain key rotation (`0x1::account::rotate_authentication_key`);
+ * verify on-chain `authentication_key` in the application layer if rotated accounts must be authenticated.
  * @param publicKey
  * @returns
  */

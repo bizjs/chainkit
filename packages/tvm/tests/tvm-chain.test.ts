@@ -91,4 +91,27 @@ describe('tvm-chain', () => {
       ),
     ).rejects.toThrow('Invalid TonConnect message');
   });
+
+  test('[CK-MED-02] should support Masterchain (workChain = -1) wallets and TON Testnet V5R1 wallets', async () => {
+    const fixture = {
+      publicKey: 'e74a2e54fcfc5461c5d2117dd18cfa102d0a06decdf277ea85fea486e2043702',
+      message:
+        '{"timestamp":1719556142,"payload":"med02-challenge-nonce","domain":{"lengthBytes":14,"value":"localhost:5173"}}',
+      mcV4Addr: 'Ef9MP6VaZ4Gyqfg1qbjGtNDBhFdWJc8RSulFhPnBauhtIDQG',
+      mcV4RawAddr: '-1:4c3fa55a6781b2a9f835a9b8c6b4d0c184575625cf114ae94584f9c16ae86d20',
+      mcV4Sig: 'TwTSBEhwAHHJ5LdJ1Ca0v5FpzhDhjqT5JQygsO+IWby/PtmzVM85AVUDt3cSNPX549e9b0VcufdPu54gM+j3BA==',
+      testnetV5Addr: '0QCif7rQ8lvo_za726J-bA4Xlfao3IwV6t2VY5o26m66Hezg',
+      testnetV5Sig: 'EzyydPfrPsFNPhJrWDjDaUowz96OPNQb+/Hbi6JPKN38EuJCjd6Ng8Yz68uZQ3SOgKkqzJP3uth/JoSSBzErCA==',
+    };
+
+    expect(getWalletVersion(fixture.publicKey, fixture.mcV4Addr)).toBe(TVMWalletVersion.V4);
+    await expect(
+      verifyTonConnectMessage(fixture.publicKey, fixture.message, fixture.mcV4Sig, fixture.mcV4RawAddr),
+    ).resolves.toBe(true);
+
+    expect(getWalletVersion(fixture.publicKey, fixture.testnetV5Addr)).toBe(TVMWalletVersion.V5R1);
+    await expect(
+      verifyTonConnectMessage(fixture.publicKey, fixture.message, fixture.testnetV5Sig, fixture.testnetV5Addr),
+    ).resolves.toBe(true);
+  });
 });

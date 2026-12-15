@@ -49,13 +49,29 @@ export function _buildFullMessageForTonConnect(
   return Buffer.from(res);
 }
 
+const TON_V5_NETWORK_GLOBAL_IDS = [-239, -3] as const; // -239: Mainnet, -3: Testnet
+
 export function _tryGetTonWallet(
   publicKey: Buffer,
   address: string | Address,
 ): WalletContractV4 | WalletContractV5R1 | WalletContractV3R2 | WalletContractV3R1 {
   const targetAddress = Address.isAddress(address) ? address : Address.parse(address);
-  for (const WalletContract of [WalletContractV4, WalletContractV5R1, WalletContractV3R2, WalletContractV3R1]) {
-    const w = WalletContract.create({ publicKey, workchain: 0 });
+  const workchain = targetAddress.workChain;
+
+  for (const WalletContract of [WalletContractV4, WalletContractV3R2, WalletContractV3R1]) {
+    const w = WalletContract.create({ publicKey, workchain });
+    if (w.address.equals(targetAddress)) {
+      return w;
+    }
+  }
+  for (const networkGlobalId of TON_V5_NETWORK_GLOBAL_IDS) {
+    const w = WalletContractV5R1.create({
+      publicKey,
+      walletId: {
+        networkGlobalId,
+        context: { workchain, walletVersion: 'v5r1', subwalletNumber: 0 },
+      },
+    });
     if (w.address.equals(targetAddress)) {
       return w;
     }

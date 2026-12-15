@@ -16,7 +16,9 @@ export function verifyMessage(publicKey: string, message: string, signature: str
 }
 
 /**
- * Verify TonConnect signature
+ * Verify TonConnect signature offline against standard wallet stateInit (V3R1/V3R2/V4/V5R1).
+ * Note: Domain/timestamp/payload checks and on-chain state checks (e.g. V5R1 disabled signature auth)
+ * are the responsibility of the application layer.
  * @param publicKey
  * @param message
  * @param signature
