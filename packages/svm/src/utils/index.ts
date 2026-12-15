@@ -60,10 +60,13 @@ export async function fetchTokenMetadata(tokenAddress: string, options?: FetchTo
     return null;
   }
   if (fullMetadata && options?.fetchOffchainMetadata) {
-    const metadata = await _fetchMetadataJson(fullMetadata.uri!);
-    if (metadata) {
-      fullMetadata.description = metadata.description;
-      fullMetadata.image = metadata.image;
+    const normalizedUri = fullMetadata.uri?.replace(/\0+$/g, '').trim();
+    if (normalizedUri) {
+      const metadata = await _fetchMetadataJson(normalizedUri);
+      if (metadata) {
+        fullMetadata.description = metadata.description;
+        fullMetadata.image = metadata.image;
+      }
     }
   }
   return fullMetadata;

@@ -40,12 +40,39 @@ export function _getConnection(clusterOrEndpoint: Cluster | string | undefined) 
   return conn;
 }
 
-export async function _fetchMetadataJson(url: string) {
+function _parseSafeHttpsUrl(url: string, base?: URL): URL {
+  const parsed = new URL(url, base);
+  const host = parsed.hostname.replace(/\.$/, '');
+  if (parsed.protocol !== 'https:' || /^(localhost|.*\.localhost|127\.|0\.0\.0\.0$|\[::1\]$)/i.test(host)) {
+    throw new Error('Unsafe metadata URL');
+  }
+  return parsed;
+}
+
+export async function _fetchMetadataJson(url: string): Promise<{ description?: string; image?: string }> {
   try {
-    const body: any = await fetch(url).then((res) => res.json());
-    return { description: body.description, image: body.image };
-  } catch (e) {
-    console.error(e);
+    const signal = AbortSignal.timeout(5_000);
+    let current = _parseSafeHttpsUrl(url);
+
+    for (let hop = 0; hop <= 3; hop++) {
+      const res = await fetch(current.toString(), { redirect: 'manual', signal });
+      if (res.status >= 300 && res.status < 400) {
+        const loc = res.headers.get('location');
+        if (!loc || hop === 3) throw new Error('Invalid redirect');
+        current = _parseSafeHttpsUrl(loc, current);
+        continue;
+      }
+      if (!res.ok || Number(res.headers.get('content-length')) > 1_024 * 1_024) {
+        throw new Error('Invalid metadata response');
+      }
+      const body: any = await res.json();
+      return {
+        description: typeof body?.description === 'string' ? body.description : undefined,
+        image: typeof body?.image === 'string' ? body.image : undefined,
+      };
+    }
+    throw new Error('Too many redirects');
+  } catch {
     throw new Error('Failed to fetch metadata json');
   }
 }
