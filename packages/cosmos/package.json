@@ -34,6 +34,6 @@
   "packageManager": "pnpm@10.7.0",
   "dependencies": {
     "@cosmjs/encoding": "^0.39.0",
-    "@keplr-wallet/cosmos": "^0.12.272"
+    "@keplr-wallet/cosmos": "^0.13.41"
   }
 }
