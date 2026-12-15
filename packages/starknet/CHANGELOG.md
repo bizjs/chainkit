@@ -1,5 +1,11 @@
 # @bizjs/chainkit-starknet
 
+## 0.2.0
+
+### Minor Changes
+
+- Upgrade `starknet` peer and dev dependency to `^10.8.0`, adapt `Contract` initialization to the v10 options constructor, and delegate default network RPC URLs to `starknet` v10 built-in RPC v0.10 endpoints.
+
 ## 0.1.0
 
 ### Minor Changes

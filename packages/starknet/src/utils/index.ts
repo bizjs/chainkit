@@ -63,7 +63,11 @@ export async function verifyMessage(
     return false;
   }
 
-  const contractAccount = new Contract(AccountABI, publicKey, provider);
+  const contractAccount = new Contract({
+    abi: AccountABI,
+    address: publicKey,
+    providerOrAccount: provider,
+  });
 
   let verified: boolean;
   try {

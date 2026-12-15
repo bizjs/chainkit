@@ -4,10 +4,10 @@ export function _getProvider(options: { network: constants.NetworkName; nodeUrl?
   const rpcProviderOptions: RpcProviderOptions = { blockIdentifier: 'latest' };
   if (options.network === constants.NetworkName.SN_MAIN) {
     rpcProviderOptions.chainId = constants.StarknetChainId.SN_MAIN;
-    rpcProviderOptions.nodeUrl = 'https://starknet.drpc.org';
+    rpcProviderOptions.nodeUrl = constants.NetworkName.SN_MAIN;
   } else if (options.network === constants.NetworkName.SN_SEPOLIA) {
     rpcProviderOptions.chainId = constants.StarknetChainId.SN_SEPOLIA;
-    rpcProviderOptions.nodeUrl = 'https://starknet-sepolia.drpc.org';
+    rpcProviderOptions.nodeUrl = constants.NetworkName.SN_SEPOLIA;
   } else {
     throw new Error('Invalid starknet network');
   }

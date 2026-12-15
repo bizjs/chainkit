@@ -1,6 +1,6 @@
 {
   "name": "@bizjs/chainkit-starknet",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "chainkit for starknet",
   "main": "dist/index.js",
   "module": "dist/esm/index.js",
@@ -33,9 +33,9 @@
   "license": "MIT",
   "packageManager": "pnpm@10.7.0",
   "devDependencies": {
-    "starknet": "^6.24.1"
+    "starknet": "^10.8.0"
   },
   "peerDependencies": {
-    "starknet": "^6.24.1"
+    "starknet": "^10.8.0"
   }
 }
