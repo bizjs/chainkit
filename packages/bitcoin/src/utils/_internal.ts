@@ -120,7 +120,7 @@ export function _createToSign(toSpend: bitcoinjsLib.Transaction, signature: Buff
 
   toSign.version = 0;
   toSign.locktime = 0;
-  toSign.addOutput(Buffer.from([opcodes.OP_RETURN]), 0);
+  toSign.addOutput(Buffer.from([opcodes.OP_RETURN]), 0n);
   toSign.addInput(toSpend.getHash(), 0, 0);
   toSign.ins[0].witness = _decodeWitnessStack(signature);
 
@@ -133,13 +133,13 @@ export function _createToSign(toSpend: bitcoinjsLib.Transaction, signature: Buff
  * @param outputScript
  * @returns
  */
-export function _createToSpend(messageHash: Buffer, outputScript: Buffer): bitcoinjsLib.Transaction {
+export function _createToSpend(messageHash: Uint8Array, outputScript: Uint8Array): bitcoinjsLib.Transaction {
   const { opcodes, Transaction } = bitcoinjsLib;
   const toSpend = new Transaction();
   toSpend.version = 0;
   toSpend.locktime = 0;
   toSpend.addInput(Buffer.alloc(32, 0), 0xffffffff, 0, Buffer.concat([Buffer.from([opcodes.OP_0, 0x20]), messageHash]));
-  toSpend.addOutput(outputScript, 0);
+  toSpend.addOutput(outputScript, 0n);
   return toSpend;
 }
 
@@ -210,7 +210,7 @@ export function _validateP2wpkh(
   if (!signingOutput) {
     return false;
   }
-  const hashForSigning = toSign.hashForWitnessV0(0, signingOutput, 0, Transaction.SIGHASH_ALL);
+  const hashForSigning = toSign.hashForWitnessV0(0, signingOutput, 0n, Transaction.SIGHASH_ALL);
 
   return pair.verify(hashForSigning, sig.signature);
 }
@@ -221,7 +221,7 @@ export function _validateP2wpkh(
  * @param data
  * @returns
  */
-export function _taggedHash(prefix: string, data: Buffer) {
+export function _taggedHash(prefix: string, data: Uint8Array): Uint8Array {
   const crypto = bitcoinjsLib.crypto;
   const prefixHash = crypto.sha256(Buffer.from(prefix, 'utf8'));
   return crypto.sha256(Buffer.concat([prefixHash, prefixHash, data]));
