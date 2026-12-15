@@ -1,5 +1,11 @@
 # @bizjs/chainkit-sui
 
+## 0.4.0
+
+### Minor Changes
+
+- Validate exact public key hex formats without silent truncation, supporting raw 32-byte Ed25519 keys (including leading `0x00` byte), 33-byte `0x00`-flagged Ed25519 keys, and 34-byte `0x01`/`0x02`-flagged Secp256k1/Secp256r1 keys.
+
 ## 0.3.0
 
 ### Minor Changes

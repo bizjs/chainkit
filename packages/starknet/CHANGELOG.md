@@ -1,5 +1,12 @@
 # @bizjs/chainkit-starknet
 
+## 0.1.0
+
+### Minor Changes
+
+- Enforce SNIP-6 `'VALID'` (`0x56414c4944`) and legacy Cairo 0 `1` signature validation checks in `verifyMessage`, mapping known invalid-signature contract reverts to `false`.
+- Verify typed data `domain.chainId` matches the target Starknet network (`SN_MAIN` / `SN_SEPOLIA`).
+
 ## 0.0.4
 
 ### Patch Changes
