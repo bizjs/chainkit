@@ -4,6 +4,7 @@ import { naclVerify } from '@bizjs/chainkit-utils';
 
 import type { FetchTokenMetadataOptions, SplTokenFullMetadata } from '../types';
 import {
+  _extractSolanaOffchainPayload,
   _fetchMetadataJson,
   _getConnection,
   _getSplToken2022Metadata,
@@ -29,7 +30,11 @@ export async function verifyOffchainMessage(publicKey: string, message: string, 
   const pubkeyBytes = bs58.decode(publicKey);
   const signatureBytes = bs58.decode(signature);
 
-  return verifyAsync(signatureBytes, messageBytes, pubkeyBytes);
+  if (!_extractSolanaOffchainPayload(messageBytes, pubkeyBytes)) {
+    return false;
+  }
+
+  return verifyAsync(signatureBytes, messageBytes, pubkeyBytes, { zip215: false });
 }
 
 /**
@@ -60,10 +65,13 @@ export async function fetchTokenMetadata(tokenAddress: string, options?: FetchTo
     return null;
   }
   if (fullMetadata && options?.fetchOffchainMetadata) {
-    const metadata = await _fetchMetadataJson(fullMetadata.uri!);
-    if (metadata) {
-      fullMetadata.description = metadata.description;
-      fullMetadata.image = metadata.image;
+    const normalizedUri = fullMetadata.uri?.replace(/\0+$/g, '').trim();
+    if (normalizedUri) {
+      const metadata = await _fetchMetadataJson(normalizedUri);
+      if (metadata) {
+        fullMetadata.description = metadata.description;
+        fullMetadata.image = metadata.image;
+      }
     }
   }
   return fullMetadata;

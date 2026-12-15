@@ -1,5 +1,12 @@
 # @bizjs/chainkit-evm
 
+## 0.3.0
+
+### Minor Changes
+
+- Align simulated and signing wallet/account, enforce `WalletClient` chain ID matching, and fix `nonpayable | payable` generic constraints in `ContractClientBase.simulateAndWriteContract`.
+- Validate EIP-712 JSON typed data object structure in `verifyEIP712Message`.
+
 ## 0.2.0
 
 ### Minor Changes

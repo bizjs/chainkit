@@ -8,12 +8,21 @@ export async function verifyEIP712Message(address: Address, message: string, sig
   let typedData: any;
   try {
     typedData = JSON.parse(message);
-  } catch (error) {
+  } catch {
+    throw new Error('Invalid typed data');
+  }
+  if (!typedData || typeof typedData !== 'object' || Array.isArray(typedData)) {
     throw new Error('Invalid typed data');
   }
 
-  const valid = await verifyTypedData({ ...typedData, address, signature });
-  return valid;
+  return verifyTypedData({
+    address,
+    domain: typedData.domain,
+    types: typedData.types,
+    primaryType: typedData.primaryType,
+    message: typedData.message,
+    signature,
+  });
 }
 
 export async function getBalance() {}

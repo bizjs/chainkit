@@ -1,14 +1,20 @@
-import { COSESign1, COSEKey, BigNum, Label, Int } from '@emurgo/cardano-message-signing-nodejs';
+import { COSESign1, COSEKey } from '@emurgo/cardano-message-signing-nodejs';
 import {
   Ed25519Signature,
-  PublicKey,
-  Address,
   EnterpriseAddress,
   NetworkInfo,
   Credential,
+  RewardAddress,
 } from '@emurgo/cardano-serialization-lib-nodejs';
 import { Buffer } from 'buffer';
-import { _message2Hex } from './_internal';
+import {
+  _doesPublicKeyMatchAddress,
+  _extractEd25519PublicKey,
+  _extractProtectedAddress,
+  _isEd25519CoseSign1,
+  _message2Hex,
+  _parseHex,
+} from './_internal';
 
 /**
  * Verify message with signature
@@ -19,46 +25,77 @@ import { _message2Hex } from './_internal';
  * @returns
  */
 export function verifyMessage(key: string, message: string, signature: string): boolean {
-  const decoded = COSESign1.from_bytes(Buffer.from(signature, 'hex'));
+  const decoded = COSESign1.from_bytes(_parseHex(signature, 'signature'));
+  const keyBytes = COSEKey.from_bytes(_parseHex(key, 'COSE_Key'));
 
-  // verify message match
-  const payload = decoded.payload()!;
-  const actualMessageHex = Buffer.from(payload).toString('hex');
-  const expectMessageHex = _message2Hex(message);
-  const messageMatch = actualMessageHex === expectMessageHex;
-
-  if (messageMatch === false) {
+  if (!_isEd25519CoseSign1(decoded)) {
     return false;
   }
 
-  // calculate public key from key
-  const keyBytes = COSEKey.from_bytes(Buffer.from(key, 'hex'));
-  const pubKeyBytes = keyBytes.header(Label.new_int(Int.new_negative(BigNum.from_str('2'))))!.as_bytes()!;
-  const publicKey = PublicKey.from_bytes(pubKeyBytes);
+  // verify message match
+  const payload = decoded.payload();
+  if (!payload) {
+    return false;
+  }
+  const actualMessageHex = Buffer.from(payload).toString('hex');
+  const expectMessageHex = _message2Hex(message);
+  if (actualMessageHex !== expectMessageHex) {
+    return false;
+  }
 
-  // verify signature
+  // extract and validate Ed25519 public key from COSE_Key
+  const publicKey = _extractEd25519PublicKey(keyBytes);
+  if (!publicKey) {
+    return false;
+  }
+
+  // verify protected header address binds to COSE_Key public key
+  const headerAddress = _extractProtectedAddress(decoded);
+  if (!headerAddress || !_doesPublicKeyMatchAddress(publicKey, headerAddress)) {
+    return false;
+  }
+
+  // verify cryptographic signature
   const sig = Ed25519Signature.from_bytes(decoded.signature());
   const receivedData = decoded.signed_data().to_bytes();
-  const isVerified = publicKey.verify(receivedData, sig);
-
-  return isVerified && messageMatch;
+  return publicKey.verify(receivedData, sig);
 }
 
 /**
- * Get stake address from signature
+ * Get stake address from signature (and optionally verify cryptographic binding against COSE_Key)
  * @param signature
+ * @param key optional COSE_Key hex to verify cryptographic binding
  * @returns
  */
-export function getStakeAddress(signature: string): string {
-  const decoded = COSESign1.from_bytes(Buffer.from(signature, 'hex'));
-  // get address from header
-  const headermap = decoded.headers().protected().deserialized_headers();
-  const addressHex = Buffer.from(headermap.header(Label.new_text('address'))!.to_bytes())
-    .toString('hex')
-    .substring(4);
-  const addr = Address.from_bytes(Buffer.from(addressHex, 'hex'));
+export function getStakeAddress(signature: string, key?: string): string {
+  const decoded = COSESign1.from_bytes(_parseHex(signature, 'signature'));
+  const headerAddress = _extractProtectedAddress(decoded);
+  if (!headerAddress) {
+    throw new Error('Missing address in signature protected header');
+  }
 
-  return addr.to_bech32();
+  const rewardAddr = RewardAddress.from_address(headerAddress);
+  if (!rewardAddr || !rewardAddr.payment_cred().to_keyhash()) {
+    throw new Error('Signature protected header address is not a stake address');
+  }
+
+  if (key !== undefined) {
+    if (!_isEd25519CoseSign1(decoded)) {
+      throw new Error('Invalid COSE_Sign1 algorithm');
+    }
+    const keyBytes = COSEKey.from_bytes(_parseHex(key, 'COSE_Key'));
+    const publicKey = _extractEd25519PublicKey(keyBytes);
+    if (!publicKey) {
+      throw new Error('Invalid Ed25519 COSE_Key');
+    }
+    const sig = Ed25519Signature.from_bytes(decoded.signature());
+    const isVerified = publicKey.verify(decoded.signed_data().to_bytes(), sig);
+    if (!isVerified || !_doesPublicKeyMatchAddress(publicKey, headerAddress)) {
+      throw new Error('COSE_Key or signature does not match stake address');
+    }
+  }
+
+  return rewardAddr.to_address().to_bech32();
 }
 
 /**
@@ -68,10 +105,12 @@ export function getStakeAddress(signature: string): string {
  * @returns
  */
 export function getAddress(key: string, addressFormat: 'mainnet' | 'testnet' = 'mainnet'): string {
-  const keyBytes = COSEKey.from_bytes(Buffer.from(key, 'hex'));
-  const pubKeyBytes = keyBytes.header(Label.new_int(Int.new_negative(BigNum.from_str('2'))))!.as_bytes()!;
+  const keyBytes = COSEKey.from_bytes(_parseHex(key, 'COSE_Key'));
+  const pubKey = _extractEd25519PublicKey(keyBytes);
+  if (!pubKey) {
+    throw new Error('Invalid Ed25519 COSE_Key');
+  }
 
-  const pubKey = PublicKey.from_bytes(pubKeyBytes);
   let enterpriseAddress: EnterpriseAddress;
   if (addressFormat === 'mainnet') {
     enterpriseAddress = EnterpriseAddress.new(

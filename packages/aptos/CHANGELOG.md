@@ -1,5 +1,17 @@
 # @bizjs/chainkit-aptos
 
+## 0.2.0
+
+### Minor Changes
+
+- Enforce exact 32-byte Ed25519 public key and 64-byte signature hex validation (with optional `0x`/`0X` prefix) instead of silent truncation.
+- Upgrade `@aptos-labs/ts-sdk` to `^8.0.2`.
+
+### Patch Changes
+
+- Updated dependencies
+  - @bizjs/chainkit-utils@0.1.0
+
 ## 0.1.0
 
 ### Minor Changes

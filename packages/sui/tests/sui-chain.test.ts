@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { getDerivedAddress, verifyMessage, verifyMessageWithAddress } from '../src';
-describe('aptos-chain', () => {
+
+describe('sui-chain', () => {
   const testData = {
     signature:
       'AC2hlMl11V0QJ6bSA+u7dCuNxPpDQ9S460XV4GGtM3p2Nb3vnm45nDPEvvTfzafvvjxKRR7B9AAPgj6tMnlIOgWqa+iS3CBYM7hlWG1cszjL2grBu9Sknw6xTiiTBbiZOw==',
@@ -29,6 +30,22 @@ describe('aptos-chain', () => {
     address: '0xb2e3c1057554e5d0c49b8c820ba71b671e07f2e62b4127e9b4a16eee5d7c40bf',
   };
 
+  const leadingZeroEd25519Fixture = {
+    message: 'Welcome to ChainKit Sui Test',
+    rawKey: '008d53f2bab3faf4c9b7f92d3bb88ee4d340d862e380c42ed4dbd0fb3e915d16',
+    flaggedKey: '00008d53f2bab3faf4c9b7f92d3bb88ee4d340d862e380c42ed4dbd0fb3e915d16',
+    address: '0xc1f1484781e10e5eeb671bf80e1d2d7f830e335f9b22349f8b33029fcf08933b',
+    signature: 'ANXfRKCtH4hQ4wCbC6Q6LKoObCNGpVtZeGdKyXV561VzlHLEi4cZru6uXGFgEo0zPRATbwAqGFKnZfpLQAAoMwQAjVPyurP69Mm3+S07uI7k00DYYuOAxC7U29D7PpFdFg==',
+  };
+
+  const secp256k1Fixture = {
+    message: 'Welcome to ChainKit Sui Test',
+    unflaggedCompressedKey: '03d0aa7134948066bd6798aa79699269910a7e361e084a2c0beedc22fadff0f9e1',
+    flaggedKey: '0103d0aa7134948066bd6798aa79699269910a7e361e084a2c0beedc22fadff0f9e1',
+    address: '0x88ffb472d5b100f0ebe5ecb2bec4bad6c274de8a85a760f81ef31febe08bfce9',
+    signature: 'ARQnqnklcPlbo4p3wTsmY3DQjRuv1wYRwHC53LCKqoKhLytqum2duZfKcgtRk9DGEjruMapwnRcigtGFB9GNmloD0KpxNJSAZr1nmKp5aZJpkQp+Nh4ISiwL7twi+t/w+eE=',
+  };
+
   test('should verify message and get derived address', async () => {
     const verified = await verifyMessage(testData.key, testData.message, testData.signature);
     expect(verified).toBe(true);
@@ -55,19 +72,56 @@ describe('aptos-chain', () => {
     expect(verifiedDefault).toBe(true);
   });
 
-  test('should get derived address', async () => {
+  test('should get derived address', () => {
     const actualAddress = getDerivedAddress(testData.key);
     expect(actualAddress).toBe(testData.address);
   });
 
-  test('should throw error if data invalid', () => {
-    expect(() => verifyMessage('0xpublic', testData.message, testData.signature)).rejects.toThrow(
-      'Invalid public key input. Expected 32 bytes, got 0',
-    );
-    expect(() => verifyMessage(testData.key, testData.message, '11111')).rejects.toThrow(
+  test('[CK-HIGH-01] should derive identical address for 0x-prefixed flagged Ed25519 keys and raw 32-byte keys', async () => {
+    const rawKey = testData.key.slice(2);
+    expect(getDerivedAddress(rawKey)).toBe(testData.address);
+    expect(getDerivedAddress(`0x${rawKey}`)).toBe(testData.address);
+    expect(getDerivedAddress(`0x${testData.key}`)).toBe(testData.address);
+    expect(getDerivedAddress(`0X${testData.key.toUpperCase()}`)).toBe(testData.address);
+
+    await expect(verifyMessage(`0x${testData.key}`, testData.message, testData.signature)).resolves.toBe(true);
+  });
+
+  test('[CK-HIGH-01] should handle raw 32-byte Ed25519 public keys starting with 0x00 first byte', async () => {
+    expect(getDerivedAddress(leadingZeroEd25519Fixture.rawKey)).toBe(leadingZeroEd25519Fixture.address);
+    expect(getDerivedAddress(`0x${leadingZeroEd25519Fixture.rawKey}`)).toBe(leadingZeroEd25519Fixture.address);
+    expect(getDerivedAddress(leadingZeroEd25519Fixture.flaggedKey)).toBe(leadingZeroEd25519Fixture.address);
+    expect(getDerivedAddress(`0x${leadingZeroEd25519Fixture.flaggedKey}`)).toBe(leadingZeroEd25519Fixture.address);
+
+    await expect(
+      verifyMessage(
+        leadingZeroEd25519Fixture.rawKey,
+        leadingZeroEd25519Fixture.message,
+        leadingZeroEd25519Fixture.signature,
+      ),
+    ).resolves.toBe(true);
+  });
+
+  test('[CK-HIGH-01] should support Sui-flagged Secp256k1 keys and reject unflagged compressed, overlong, or trailing-garbage keys', async () => {
+    expect(getDerivedAddress(secp256k1Fixture.flaggedKey)).toBe(secp256k1Fixture.address);
+    expect(getDerivedAddress(`0x${secp256k1Fixture.flaggedKey}`)).toBe(secp256k1Fixture.address);
+    await expect(
+      verifyMessage(`0x${secp256k1Fixture.flaggedKey}`, secp256k1Fixture.message, secp256k1Fixture.signature),
+    ).resolves.toBe(true);
+
+    // Must throw rather than silently truncating into a wrong burn address
+    expect(() => getDerivedAddress(`0x${secp256k1Fixture.unflaggedCompressedKey}`)).toThrow();
+    expect(() => getDerivedAddress(secp256k1Fixture.unflaggedCompressedKey)).toThrow();
+    expect(() => getDerivedAddress(`0x${testData.key}aa`)).toThrow();
+    expect(() => getDerivedAddress(`${testData.key}ZZZZ`)).toThrow();
+  });
+
+  test('should throw error if data invalid', async () => {
+    await expect(verifyMessage('0xpublic', testData.message, testData.signature)).rejects.toThrow();
+    await expect(verifyMessage(testData.key, testData.message, '11111')).rejects.toThrow(
       'The string to be decoded is not correctly encoded.',
     );
-    expect(() => verifyMessage(testData.key, 'xxxx', testData.signature)).rejects.toThrow(
+    await expect(verifyMessage(testData.key, 'xxxx', testData.signature)).rejects.toThrow(
       'Signature is not valid for the provided message',
     );
   });

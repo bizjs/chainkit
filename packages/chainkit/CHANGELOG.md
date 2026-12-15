@@ -1,5 +1,23 @@
 # @bizjs/chainkit
 
+## 0.2.0
+
+### Minor Changes
+
+- Security hardening for multi-chain signature verification, address derivation, and off-chain metadata fetching, along with upstream SDK upgrades across all subpackages.
+
+### Patch Changes
+
+- Updated dependencies
+  - @bizjs/chainkit-aptos@0.2.0
+  - @bizjs/chainkit-bitcoin@0.1.0
+  - @bizjs/chainkit-cardano@0.1.0
+  - @bizjs/chainkit-evm@0.3.0
+  - @bizjs/chainkit-starknet@0.1.0
+  - @bizjs/chainkit-sui@0.4.0
+  - @bizjs/chainkit-svm@0.2.0
+  - @bizjs/chainkit-tvm@0.1.0
+
 ## 0.1.6
 
 ### Patch Changes

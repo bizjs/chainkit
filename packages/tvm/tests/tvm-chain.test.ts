@@ -70,4 +70,48 @@ describe('tvm-chain', () => {
     );
     expect(() => getAddressWithWalletVersion(testDataForTonConnect.publicKey, 'V3' as any)).toThrowError();
   });
+
+  test('[CK-HIGH-03] should enforce TonConnect domain lengthBytes framing and reject malformed JSON', async () => {
+    // Mismatched domain.lengthBytes (9 != byteLength("localhost:5173")) must return false
+    await expect(
+      verifyTonConnectMessage(
+        'b4d7886f7a4b5b390063f70412b8a88346d4d2ee12c3f2307168b373846b75e9',
+        '{"timestamp":1719556142,"payload":"nonce-123","domain":{"lengthBytes":9,"value":"localhost:5173"}}',
+        'Wx6zKVFlkEqdHIEG9z9b8Aot3hiChPxTQadfUiihaKUdXz1xTw/oSOrky4Ang7kxceq2cVIQKwPZjPDW1gh0Aw==',
+        'EQCU7hXKEGsltxfFekjgqqPMDkBDhQq_hJOg2sFRRTq3734-',
+      ),
+    ).resolves.toBe(false);
+
+    await expect(
+      verifyTonConnectMessage(
+        testDataForTonConnect.publicKey,
+        'not-json',
+        testDataForTonConnect.signature,
+        testDataForTonConnect.v4r2Address,
+      ),
+    ).rejects.toThrow('Invalid TonConnect message');
+  });
+
+  test('[CK-MED-02] should support Masterchain (workChain = -1) wallets and TON Testnet V5R1 wallets', async () => {
+    const fixture = {
+      publicKey: 'e74a2e54fcfc5461c5d2117dd18cfa102d0a06decdf277ea85fea486e2043702',
+      message:
+        '{"timestamp":1719556142,"payload":"med02-challenge-nonce","domain":{"lengthBytes":14,"value":"localhost:5173"}}',
+      mcV4Addr: 'Ef9MP6VaZ4Gyqfg1qbjGtNDBhFdWJc8RSulFhPnBauhtIDQG',
+      mcV4RawAddr: '-1:4c3fa55a6781b2a9f835a9b8c6b4d0c184575625cf114ae94584f9c16ae86d20',
+      mcV4Sig: 'TwTSBEhwAHHJ5LdJ1Ca0v5FpzhDhjqT5JQygsO+IWby/PtmzVM85AVUDt3cSNPX549e9b0VcufdPu54gM+j3BA==',
+      testnetV5Addr: '0QCif7rQ8lvo_za726J-bA4Xlfao3IwV6t2VY5o26m66Hezg',
+      testnetV5Sig: 'EzyydPfrPsFNPhJrWDjDaUowz96OPNQb+/Hbi6JPKN38EuJCjd6Ng8Yz68uZQ3SOgKkqzJP3uth/JoSSBzErCA==',
+    };
+
+    expect(getWalletVersion(fixture.publicKey, fixture.mcV4Addr)).toBe(TVMWalletVersion.V4);
+    await expect(
+      verifyTonConnectMessage(fixture.publicKey, fixture.message, fixture.mcV4Sig, fixture.mcV4RawAddr),
+    ).resolves.toBe(true);
+
+    expect(getWalletVersion(fixture.publicKey, fixture.testnetV5Addr)).toBe(TVMWalletVersion.V5R1);
+    await expect(
+      verifyTonConnectMessage(fixture.publicKey, fixture.message, fixture.testnetV5Sig, fixture.testnetV5Addr),
+    ).resolves.toBe(true);
+  });
 });

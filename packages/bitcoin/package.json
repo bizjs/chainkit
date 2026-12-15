@@ -1,6 +1,6 @@
 {
   "name": "@bizjs/chainkit-bitcoin",
-  "version": "0.0.2",
+  "version": "0.1.0",
   "description": "chainkit for bitcoin",
   "main": "dist/index.js",
   "module": "dist/esm/index.js",
@@ -35,9 +35,9 @@
   "packageManager": "pnpm@10.7.0",
   "dependencies": {
     "@okxweb3/coin-bitcoin": "1.0.3",
-    "@unisat/wallet-sdk": "^1.8.0",
-    "bitcoinjs-lib": "^6.1.7",
-    "ecpair": "3.0.0",
-    "tiny-secp256k1": "^2.2.3"
+    "@unisat/wallet-sdk": "^1.9.0",
+    "bitcoinjs-lib": "^7.0.5",
+    "ecpair": "^3.0.2",
+    "tiny-secp256k1": "^2.2.5"
   }
 }

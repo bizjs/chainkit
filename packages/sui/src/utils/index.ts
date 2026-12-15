@@ -1,18 +1,18 @@
 import { verifyPersonalMessageSignature } from '@mysten/sui/verify';
 import type { SuiClientTypes } from '@mysten/sui/client';
-import { _getClient, _getEd25519PublicKey, _getPublicKeyBuffer } from './_internal';
+import { _getClient, _getSuiPublicKey } from './_internal';
 import type { FetchTokenMetadataOptions } from '../types';
 
 /**
  * Verify message with public key and signature
- * @param publicKey public key, not address, hex format
+ * @param publicKeyHex public key, not address, hex format
  * @param message
- * @param signature
+ * @param signatureBase64
  * @returns
  */
 export async function verifyMessage(publicKeyHex: string, message: string, signatureBase64: string): Promise<boolean> {
   const expectAddress = getDerivedAddress(publicKeyHex);
-  const pk = await verifyPersonalMessageSignature(new Uint8Array(Buffer.from(message, 'utf8')), signatureBase64, {
+  const pk = await verifyPersonalMessageSignature(new TextEncoder().encode(message), signatureBase64, {
     address: expectAddress,
   });
   return pk.verifyAddress(expectAddress);
@@ -23,7 +23,7 @@ export async function verifyMessageWithAddress(
   message: string,
   signatureBase64: string,
 ): Promise<boolean> {
-  const pk = await verifyPersonalMessageSignature(new Uint8Array(Buffer.from(message, 'utf8')), signatureBase64, {
+  const pk = await verifyPersonalMessageSignature(new TextEncoder().encode(message), signatureBase64, {
     address,
   });
   return pk.verifyAddress(address);
@@ -35,7 +35,7 @@ export async function verifyMessageWithAddress(
  * @returns
  */
 export function getDerivedAddress(publicKey: string): string {
-  const pubKey = _getEd25519PublicKey(publicKey);
+  const pubKey = _getSuiPublicKey(publicKey);
   return pubKey.toSuiAddress();
 }
 

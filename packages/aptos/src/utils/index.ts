@@ -2,7 +2,7 @@ import { Account, Aptos, AptosConfig, Ed25519PublicKey, Network, type AptosSetti
 import { naclVerify } from '@bizjs/chainkit-utils';
 import { Buffer } from 'buffer';
 
-import { _getPublicKeyBuffer } from './_internal';
+import { _getPublicKeyBuffer, _getSignatureBuffer } from './_internal';
 import type { FAMetadata, FetchFAMetadataOptions, Mutable } from '../types';
 
 /**
@@ -13,11 +13,13 @@ import type { FAMetadata, FetchFAMetadataOptions, Mutable } from '../types';
  * @returns
  */
 export function verifyMessage(publicKey: string, message: string, signature: string): boolean {
-  return naclVerify(Buffer.from(message), Buffer.from(signature, 'hex'), _getPublicKeyBuffer(publicKey));
+  return naclVerify(Buffer.from(message), _getSignatureBuffer(signature), _getPublicKeyBuffer(publicKey));
 }
 
 /**
- * Get derived address from public key
+ * Get initial single-key Ed25519 derived address from public key offline.
+ * Note: Does not reflect on-chain key rotation (`0x1::account::rotate_authentication_key`);
+ * verify on-chain `authentication_key` in the application layer if rotated accounts must be authenticated.
  * @param publicKey
  * @returns
  */

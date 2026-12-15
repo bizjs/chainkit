@@ -87,5 +87,11 @@ describe('evm-chain', () => {
     await expect(
       verifyEIP712Message(testDataForEIP712.publicKey as Address, 'abcde', testDataForEIP712.signature as Hex),
     ).rejects.toThrow('Invalid typed data');
+    await expect(
+      verifyEIP712Message(testDataForEIP712.publicKey as Address, 'null', testDataForEIP712.signature as Hex),
+    ).rejects.toThrow('Invalid typed data');
+    await expect(
+      verifyEIP712Message(testDataForEIP712.publicKey as Address, '[]', testDataForEIP712.signature as Hex),
+    ).rejects.toThrow('Invalid typed data');
   });
 });

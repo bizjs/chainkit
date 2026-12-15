@@ -1,6 +1,6 @@
 {
   "name": "@bizjs/chainkit-utils",
-  "version": "0.0.2",
+  "version": "0.1.0",
   "description": "chainkit utils",
   "main": "dist/index.js",
   "module": "dist/esm/index.js",
@@ -33,7 +33,7 @@
   "license": "MIT",
   "packageManager": "pnpm@10.7.0",
   "devDependencies": {
-    "@noble/hashes": "^1.8.0",
+    "@noble/hashes": "^2.5.0",
     "tweetnacl": "^1.0.3"
   }
 }

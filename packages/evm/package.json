@@ -1,6 +1,6 @@
 {
   "name": "@bizjs/chainkit-evm",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "chainkit for evm",
   "main": "dist/index.js",
   "module": "dist/esm/index.js",
@@ -34,7 +34,7 @@
   "license": "MIT",
   "packageManager": "pnpm@10.7.0",
   "devDependencies": {
-    "viem": "^2.29.0"
+    "viem": "^2.58.13"
   },
   "peerDependencies": {
     "viem": "^2.29.0"
