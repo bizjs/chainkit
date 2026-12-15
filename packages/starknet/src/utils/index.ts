@@ -8,6 +8,14 @@ export class StarknetAccountNotFoundError extends Error {
   }
 }
 
+const SNIP6_VALID = 0x56414c4944n; // shortString.encodeShortString('VALID')
+const CAIRO0_VALID = 1n;
+const INVALID_SIG_REVERT_PATTERNS = [
+  'argent/invalid-signature',
+  'is invalid, with respect to the public key',
+  'INVALID_SIG',
+];
+
 function _normalizeStarknetChainId(rawChainId: unknown): bigint | null {
   if (typeof rawChainId === 'number' || typeof rawChainId === 'bigint') {
     return BigInt(rawChainId);
@@ -64,14 +72,15 @@ export async function verifyMessage(
       msgHash,
       String(signature || '').split(','),
     );
-    if (typeof result === 'bigint') {
-      verified = result > 0;
-    } else {
-      verified = result.isValid > 0;
-    }
+    const rawValue = typeof result === 'bigint' ? result : result?.isValid;
+    verified = rawValue === SNIP6_VALID || rawValue === CAIRO0_VALID;
   } catch (err: any) {
-    if (String(err?.message || '').includes('Contract not found')) {
+    const errText = `${err?.message || ''} ${JSON.stringify(err?.baseError?.data ?? err?.data ?? '')}`;
+    if (errText.includes('Contract not found')) {
       throw new StarknetAccountNotFoundError('Account contract not found on starknet');
+    }
+    if (INVALID_SIG_REVERT_PATTERNS.some((pattern) => errText.includes(pattern))) {
+      return false;
     }
     throw err;
   }
