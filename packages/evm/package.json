@@ -34,7 +34,7 @@
   "license": "MIT",
   "packageManager": "pnpm@10.7.0",
   "devDependencies": {
-    "viem": "^2.29.0"
+    "viem": "^2.58.13"
   },
   "peerDependencies": {
     "viem": "^2.29.0"
