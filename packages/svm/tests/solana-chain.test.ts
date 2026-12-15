@@ -176,6 +176,16 @@ describe('solana-chain', () => {
     await expect(verifyOffchainMessage(fixture.publicKey, fixture.cliMsg, fixture.cliSig)).resolves.toBe(true);
   });
 
+  test('should reject Solana System Program (PublicKey.default) zero-key forgery in verifyOffchainMessage', async () => {
+    await expect(
+      verifyOffchainMessage(
+        '11111111111111111111111111111111',
+        'QHhbVuVoGERBS2yHC7qukPPg2y6Wc8yT9',
+        '1111111111111111111111111111111111111111111111111111111111111111',
+      ),
+    ).resolves.toBe(false);
+  });
+
   describe('fetchTokenMetadata offchain security [CK-HIGH-02]', () => {
     test('should skip offchain fetch when mint has no TokenMetadata extension or empty/null-padded uri', async () => {
       const realFetch = globalThis.fetch;

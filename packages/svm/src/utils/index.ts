@@ -34,7 +34,7 @@ export async function verifyOffchainMessage(publicKey: string, message: string, 
     return false;
   }
 
-  return verifyAsync(signatureBytes, messageBytes, pubkeyBytes);
+  return verifyAsync(signatureBytes, messageBytes, pubkeyBytes, { zip215: false });
 }
 
 /**
