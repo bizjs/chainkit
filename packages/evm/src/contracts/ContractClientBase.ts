@@ -11,6 +11,7 @@ import type {
   ReadContractParameters,
   SimulateContractParameters,
   WaitForTransactionReceiptParameters,
+  Account,
 } from 'viem';
 
 export type ContractClientBaseOptions = {
@@ -73,8 +74,8 @@ export abstract class ContractClientBase<TAbi extends Abi> {
   }
 
   protected async simulateAndWriteContract<
-    functionName extends ContractFunctionName<TAbi, 'pure' | 'view'>,
-    const args extends ContractFunctionArgs<TAbi, 'pure' | 'view', functionName>,
+    functionName extends ContractFunctionName<TAbi, 'nonpayable' | 'payable'>,
+    const args extends ContractFunctionArgs<TAbi, 'nonpayable' | 'payable', functionName>,
   >(
     args: Pick<
       SimulateContractParameters<TAbi, functionName, args, any, any, any>,
@@ -82,8 +83,17 @@ export abstract class ContractClientBase<TAbi extends Abi> {
     >,
     options?: { walletClient?: WalletClient },
   ) {
-    if (!this.walletClient) {
+    const wc = options?.walletClient ?? this.walletClient;
+    if (!wc) {
       throw new Error('Wallet client is not initialized');
+    }
+    if (wc.chain && wc.chain.id !== this.chain.id) {
+      throw new Error(`Wallet client chain mismatch: expected ${this.chain.id}, got ${wc.chain.id}`);
+    }
+
+    const account = (args.account ?? wc.account) as Account | Address | undefined;
+    if (!account) {
+      throw new Error('Wallet account is not initialized');
     }
 
     const { request } = await this.publicClient.simulateContract({
@@ -91,15 +101,12 @@ export abstract class ContractClientBase<TAbi extends Abi> {
       address: this.contractAddress,
       functionName: args.functionName,
       args: args.args as unknown[],
-      account: this.walletClient.account,
+      account,
       value: args.value,
       nonce: args.nonce,
     });
 
-    const wc = options?.walletClient || this.walletClient;
-    const result = await wc.writeContract(request);
-
-    return result;
+    return await wc.writeContract(request);
   }
 
   public async multicall(parameters: MulticallParameters<any[], boolean>) {
