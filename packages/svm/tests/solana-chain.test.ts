@@ -153,6 +153,29 @@ describe('solana-chain', () => {
     expect(verified).toBe(true);
   });
 
+  test('[CK-HIGH-03] should reject non-offchain Solana messages (onchain tx replay) and mismatched header signers', async () => {
+    const fixture = {
+      publicKey: '8GpU2YfBPRG4uuLWT4Ni1XE8Kobf9K6nXT9pCTyc9YaC',
+      fakeOnchainTxMsg: '49x6PKKitgieskFqdhm6vFLrxoBPz63ekZxDC4MC9TeQXtMrgL7vngD3MnR55FCTgiDST',
+      fakeOnchainTxSig: '2mRn5V77ypFQSubL9B1gdPdZ2afGU4vq7YY9Y2Yqg8jK2TQonUXfDZpY1TgE88qCFWR4NsMi17sGFqst72GFhwb1',
+      mismatchedSignerMsg:
+        'NpcXNZL979mM2Ejk5ZnneMALWkzjCvPJku624oJyvMcBL6mr7qJUSR6jKZ1gWYtrSxcyV8426QLutrvyaPpsfXuDoJdrZ74qtsVXP3j8Z2gGNJPtxydQpGyKr46XzqHjJdYxQRrpvzYoq6UXF',
+      mismatchedSignerSig: '4617byeZu5axcYCisSgqtzTZesDx7h8Da7F8wquyTYk8EfYwcQG5XBBTVRxsrrXfxAF9HaUipfzYZaTvDv9ZefCn',
+      cliMsg: 'y2LQT9dJQaKg7WFxCJ2igyj6iijfGFfUcFVuQAydxJ1KrvEgsqa45dgR',
+      cliSig: '5Jk3ZQ8PRsiGd1UXaU6UvPxf1VeuxxiwBiQFNBNYR35jjyKxBksTu2bLfLNo34cJeUMDuvUhxinqmfZF7BMWHnnj',
+    };
+
+    await expect(
+      verifyOffchainMessage(fixture.publicKey, fixture.fakeOnchainTxMsg, fixture.fakeOnchainTxSig),
+    ).resolves.toBe(false);
+
+    await expect(
+      verifyOffchainMessage(fixture.publicKey, fixture.mismatchedSignerMsg, fixture.mismatchedSignerSig),
+    ).resolves.toBe(false);
+
+    await expect(verifyOffchainMessage(fixture.publicKey, fixture.cliMsg, fixture.cliSig)).resolves.toBe(true);
+  });
+
   describe('fetchTokenMetadata offchain security [CK-HIGH-02]', () => {
     test('should skip offchain fetch when mint has no TokenMetadata extension or empty/null-padded uri', async () => {
       const realFetch = globalThis.fetch;

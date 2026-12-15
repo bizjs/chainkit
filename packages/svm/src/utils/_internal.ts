@@ -40,6 +40,53 @@ export function _getConnection(clusterOrEndpoint: Cluster | string | undefined) 
   return conn;
 }
 
+const SOLANA_OFFCHAIN_MAGIC = new Uint8Array([0xff, ...new TextEncoder().encode('solana offchain')]);
+
+export function _bytesEqual(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+
+export function _extractSolanaOffchainPayload(messageBytes: Uint8Array, pubkeyBytes: Uint8Array): Uint8Array | null {
+  if (messageBytes.length < 20 || pubkeyBytes.length !== 32) {
+    return null;
+  }
+  if (!_bytesEqual(messageBytes.subarray(0, 16), SOLANA_OFFCHAIN_MAGIC) || messageBytes[16] !== 0) {
+    return null;
+  }
+
+  // sRFC-00003 / Ledger v0 header: 32B appDomain + 1B format + 1B signerCount + signers + u16LE len + payload
+  if (messageBytes.length >= 85 && messageBytes[49] <= 2 && messageBytes[50] >= 1) {
+    const signerCount = messageBytes[50];
+    const lenOffset = 51 + signerCount * 32;
+    if (lenOffset + 2 <= messageBytes.length) {
+      const msgLen = messageBytes[lenOffset] | (messageBytes[lenOffset + 1] << 8);
+      if (lenOffset + 2 + msgLen === messageBytes.length) {
+        let signerMatched = false;
+        for (let i = 0; i < signerCount; i++) {
+          const start = 51 + i * 32;
+          if (_bytesEqual(messageBytes.subarray(start, start + 32), pubkeyBytes)) {
+            signerMatched = true;
+          }
+        }
+        return signerMatched ? messageBytes.subarray(lenOffset + 2) : null;
+      }
+    }
+  }
+
+  // Solana CLI v0 header: 1B format + u16LE len + payload
+  if (messageBytes[17] <= 2) {
+    const msgLen = messageBytes[18] | (messageBytes[19] << 8);
+    if (20 + msgLen === messageBytes.length) {
+      return messageBytes.subarray(20);
+    }
+  }
+
+  return null;
+}
+
 function _parseSafeHttpsUrl(url: string, base?: URL): URL {
   const parsed = new URL(url, base);
   const host = parsed.hostname.replace(/\.$/, '');

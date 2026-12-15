@@ -4,6 +4,7 @@ import { naclVerify } from '@bizjs/chainkit-utils';
 
 import type { FetchTokenMetadataOptions, SplTokenFullMetadata } from '../types';
 import {
+  _extractSolanaOffchainPayload,
   _fetchMetadataJson,
   _getConnection,
   _getSplToken2022Metadata,
@@ -28,6 +29,10 @@ export async function verifyOffchainMessage(publicKey: string, message: string, 
   const messageBytes = bs58.decode(message);
   const pubkeyBytes = bs58.decode(publicKey);
   const signatureBytes = bs58.decode(signature);
+
+  if (!_extractSolanaOffchainPayload(messageBytes, pubkeyBytes)) {
+    return false;
+  }
 
   return verifyAsync(signatureBytes, messageBytes, pubkeyBytes);
 }
