@@ -1,7 +1,7 @@
 import * as bitcoinjsLib from 'bitcoinjs-lib';
 import { message as messageUtil } from '@unisat/wallet-sdk';
 import { BtcWallet, BITCOIN_MESSAGE_ECDSA } from '@okxweb3/coin-bitcoin';
-import { _initBitconjsLibAndEccLib, _verifyBip322 } from './_internal';
+import { _initBitconjsLibAndEccLib, _parseHexPublicKey, _verifyBip322 } from './_internal';
 
 export async function verifyUnisatMessage(publicKey: string, message: string, signature: string): Promise<boolean> {
   return messageUtil.verifyMessageOfECDSA(publicKey, message, signature);
@@ -68,7 +68,7 @@ export function getAddress(
 export function getNativeAddress(publicKey: string): string {
   const { payments } = bitcoinjsLib;
   const p = payments.p2wpkh({
-    pubkey: Buffer.from(publicKey, 'hex'),
+    pubkey: _parseHexPublicKey(publicKey),
   });
   const segwitAddress = p.address;
 
