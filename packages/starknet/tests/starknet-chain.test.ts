@@ -49,6 +49,49 @@ describe('starknet-chain', () => {
     }
   });
 
+  test('[CK-HIGH-03] should reject cross-chain SNIP-12 replay when message domain.chainId mismatches options.network', async () => {
+    let rpcCalls = 0;
+    const server = createServer(async (req, res) => {
+      rpcCalls += 1;
+      let body = '';
+      for await (const chunk of req) body += chunk;
+      const request = JSON.parse(body);
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ jsonrpc: '2.0', id: request.id, result: ['0x56414c4944'] }));
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+
+    try {
+      const { port } = server.address() as AddressInfo;
+      const nodeUrl = `http://127.0.0.1:${port}`;
+
+      // testData has domain.chainId = SN_MAIN (0x534e5f4d41494e); replaying against SN_SEPOLIA must return false without RPC call
+      await expect(
+        verifyMessage(testData.publicKey, testData.message, testData.signature, {
+          network: constants.NetworkName.SN_SEPOLIA,
+          nodeUrl,
+        }),
+      ).resolves.toBe(false);
+      expect(rpcCalls).toBe(0);
+
+      // Matching shortString chainId ("SN_MAIN") passes
+      const shortStringChainIdMsg = JSON.stringify({
+        ...JSON.parse(testData.message),
+        domain: { ...JSON.parse(testData.message).domain, chainId: 'SN_MAIN' },
+      });
+      await expect(
+        verifyMessage(testData.publicKey, shortStringChainIdMsg, testData.signature, {
+          network: constants.NetworkName.SN_MAIN,
+          nodeUrl,
+        }),
+      ).resolves.toBe(true);
+    } finally {
+      await new Promise<void>((resolve, reject) => {
+        server.close((err) => (err ? reject(err) : resolve()));
+      });
+    }
+  });
+
   test('should verify message and get address', async () => {
     const verified = await verifyMessage(testData.publicKey, testData.message, testData.signature, {
       network: constants.NetworkName.SN_MAIN,
