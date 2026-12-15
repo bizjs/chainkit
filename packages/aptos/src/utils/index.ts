@@ -2,7 +2,7 @@ import { Account, Aptos, AptosConfig, Ed25519PublicKey, Network, type AptosSetti
 import { naclVerify } from '@bizjs/chainkit-utils';
 import { Buffer } from 'buffer';
 
-import { _getPublicKeyBuffer } from './_internal';
+import { _getPublicKeyBuffer, _getSignatureBuffer } from './_internal';
 import type { FAMetadata, FetchFAMetadataOptions, Mutable } from '../types';
 
 /**
@@ -13,7 +13,7 @@ import type { FAMetadata, FetchFAMetadataOptions, Mutable } from '../types';
  * @returns
  */
 export function verifyMessage(publicKey: string, message: string, signature: string): boolean {
-  return naclVerify(Buffer.from(message), Buffer.from(signature, 'hex'), _getPublicKeyBuffer(publicKey));
+  return naclVerify(Buffer.from(message), _getSignatureBuffer(signature), _getPublicKeyBuffer(publicKey));
 }
 
 /**
