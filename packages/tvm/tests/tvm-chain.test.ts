@@ -70,4 +70,25 @@ describe('tvm-chain', () => {
     );
     expect(() => getAddressWithWalletVersion(testDataForTonConnect.publicKey, 'V3' as any)).toThrowError();
   });
+
+  test('[CK-HIGH-03] should enforce TonConnect domain lengthBytes framing and reject malformed JSON', async () => {
+    // Mismatched domain.lengthBytes (9 != byteLength("localhost:5173")) must return false
+    await expect(
+      verifyTonConnectMessage(
+        'b4d7886f7a4b5b390063f70412b8a88346d4d2ee12c3f2307168b373846b75e9',
+        '{"timestamp":1719556142,"payload":"nonce-123","domain":{"lengthBytes":9,"value":"localhost:5173"}}',
+        'Wx6zKVFlkEqdHIEG9z9b8Aot3hiChPxTQadfUiihaKUdXz1xTw/oSOrky4Ang7kxceq2cVIQKwPZjPDW1gh0Aw==',
+        'EQCU7hXKEGsltxfFekjgqqPMDkBDhQq_hJOg2sFRRTq3734-',
+      ),
+    ).resolves.toBe(false);
+
+    await expect(
+      verifyTonConnectMessage(
+        testDataForTonConnect.publicKey,
+        'not-json',
+        testDataForTonConnect.signature,
+        testDataForTonConnect.v4r2Address,
+      ),
+    ).rejects.toThrow('Invalid TonConnect message');
+  });
 });

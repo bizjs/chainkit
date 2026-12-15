@@ -30,11 +30,32 @@ export async function verifyTonConnectMessage(
   address: string,
 ): Promise<boolean> {
   const publicKeyBuffer = Buffer.from(publicKey, 'hex');
-
   const wallet = _tryGetTonWallet(publicKeyBuffer, address);
 
-  const fullMessageBuffer = _buildFullMessageForTonConnect(wallet.address, JSON.parse(message));
+  let parsed: any;
+  try {
+    parsed = JSON.parse(message);
+  } catch {
+    throw new Error('Invalid TonConnect message');
+  }
+  if (
+    !parsed ||
+    typeof parsed !== 'object' ||
+    !Number.isInteger(parsed.timestamp) ||
+    parsed.timestamp < 0 ||
+    typeof parsed.payload !== 'string' ||
+    typeof parsed.domain?.value !== 'string' ||
+    !Number.isInteger(parsed.domain?.lengthBytes) ||
+    parsed.domain.lengthBytes < 0
+  ) {
+    throw new Error('Invalid TonConnect message');
+  }
 
+  if (parsed.domain.lengthBytes !== Buffer.byteLength(parsed.domain.value, 'utf8')) {
+    return false;
+  }
+
+  const fullMessageBuffer = _buildFullMessageForTonConnect(wallet.address, parsed);
   const sig = Buffer.from(signature, 'base64');
 
   return naclVerify(fullMessageBuffer, sig, publicKeyBuffer);

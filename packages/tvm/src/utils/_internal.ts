@@ -23,7 +23,7 @@ export function _buildFullMessageForTonConnect(
   const tonConnectPrefix = 'ton-connect';
 
   const wc = Buffer.alloc(4);
-  wc.writeUint32BE(addr.workChain);
+  wc.writeInt32BE(addr.workChain);
 
   const ts = Buffer.alloc(8);
   ts.writeBigUint64LE(BigInt(message.timestamp));
